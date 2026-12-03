@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双盲互动视频评测问卷 / Double-Blind Video Evaluation (48 Pairs)</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #181b22;
+    --card-done: #15221a;
+    --border: #2c313d;
+    --border-done: #2ea043;
+    --text: #eef1f6;
+    --muted: #9aa4b2;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 18px 16px 60px;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  h1 { margin: 0 0 8px; font-size: 22px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+  }
+  .card.done {
+    border-color: var(--border-done);
+    background: var(--card-done);
+  }
+  .card.highlight {
+    box-shadow: 0 0 0 3px var(--warn);
+    border-color: var(--warn);
+  }
+  .success-banner {
+    display: none;
+    background: #143622;
+    border: 2px solid #22c55e;
+    color: #dcfce7;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    font-size: 15px;
+  }
+  .success-banner.show { display: block; }
+  .sticky-bar {
+    position: sticky;
+    top: 8px;
+    z-index: 100;
+    background: rgba(24, 27, 34, 0.96);
+    backdrop-filter: blur(8px);
+    border: 1px solid #3a4254;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .bar-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    align-items: center;
+  }
+  input[type=text] {
+    padding: 7px 11px;
+    border-radius: 6px;
+    border: 1px solid #4b5563;
+    background: #101319;
+    color: #fff;
+    font-size: 14px;
+    width: 170px;
+  }
+  button {
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 7px;
+    border: none;
+    cursor: pointer;
+    color: #fff;
+    background: var(--accent);
+    transition: background 0.15s, opacity 0.15s;
+  }
+  button:hover { background: var(--accent-hover); }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button.secondary { background: #334155; }
+  button.secondary:hover { background: #475569; }
+  button.danger { background: #7f1d1d; }
+  button.danger:hover { background: #991b1b; }
+  button.success { background: #16a34a; }
+  button.success:hover { background: #15803d; }
+  .progress-pill {
+    background: #1e293b;
+    color: #7dd3fc;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .guide-item {
+    background: #12151c;
+    border: 1px solid #262c38;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13.5px;
+  }
+  .consent-box {
+    border: 1.5px solid #3b82f6;
+    background: #111927;
+  }
+  .consent-label {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .consent-label input { margin-top: 4px; transform: scale(1.2); cursor: pointer; }
+  .pair-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .pair-title { font-size: 16px; font-weight: 700; margin: 0; }
+  .pair-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #272c38;
+    color: #cbd5e1;
+    white-space: nowrap;
+  }
+  .card.done .badge {
+    background: #166534;
+    color: #dcfce7;
+  }
+  video {
+    width: 100%;
+    max-width: 1280px;
+    aspect-ratio: 1280 / 388;
+    display: block;
+    margin: 0 auto 12px;
+    border-radius: 8px;
+    background: #000;
+  }
+  .qrow {
+    display: flex;
+    gap: 12px 18px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.025);
+    margin: 7px 0;
+    flex-wrap: wrap;
+  }
+  .qlabel {
+    min-width: 280px;
+    flex: 1 1 280px;
+    font-size: 14px;
+  }
+  .qlabel b { color: #f8fafc; }
+  .qlabel small { display: block; color: var(--muted); font-size: 12px; }
+  .opts {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .opt-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 7px;
+    border: 1px solid #3b4252;
+    background: #141821;
+    cursor: pointer;
+    font-size: 14px;
+    user-select: none;
+  }
+  .opt-btn:hover { border-color: #60a5fa; }
+  .opt-btn input { cursor: pointer; }
+  .opt-btn.selected {
+    border-color: #3b82f6;
+    background: #1d3557;
+    color: #fff;
+    font-weight: 700;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid #3b82f6;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 200;
+    max-width: 90vw;
+  }
+  .toast.show { opacity: 1; }
+  .video-err {
+    color: #fca5a5;
+    font-size: 13px;
+    margin-bottom: 8px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>双盲多角色交互视频评测 / Double-Blind Interactive Video Evaluation (48 Pairs)</h1>
+<p class="sub">
+  每段视频时长约 2.7 秒（可循环播放），左侧为 <b>VIDEO A (Left)</b>、右侧为 <b>VIDEO B (Right)</b>，顺序已完全随机打乱。
+  请根据每组顶部的任务指令，在以下 3 个维度分别选择 <b>A 更优</b>、<b>平局 (Tie)</b> 或 <b>B 更优</b>（预计耗时 15–20 分钟；所有选择自动缓存在本地浏览器，刷新不会丢失）。
+</p>
+
+<div id="success_banner" class="success-banner"></div>
+
+<div class="card">
+  <b>评测维度说明 / Evaluation Criteria</b>
+  <div class="guide-grid">
+    <div class="guide-item">
+      <b>1. 指令服从与角色隔离 / Instruction Obedience &amp; Role Isolation</b><br>
+      受控角色是否准确执行文字指令（如原地静止待机、大幅撤退、转向攻击）；同时，被要求静止/待机的角色是否真正保持原地不动，而不是被另一角色牵连拉扯位移。
+    </div>
+    <div class="guide-item">
+      <b>2. 双角色交互合理性 / Interactive Plausibility</b><br>
+      猎人与巨龙之间的相对朝向、攻防时机与空间距离响应是否自然协调、符合战斗交互逻辑。
+    </div>
+    <div class="guide-item">
+      <b>3. 步伐自然度 / Natural Stepping (No Ice-Skating)</b><br>
+      角色移动时双脚与身体是否有真实的迈步/奔跑动作，避免僵硬雕像式平移或明显的地面滑步。
+    </div>
+  </div>
+</div>
+
+<div class="card consent-box">
+  <label class="consent-label">
+    <input type="checkbox" id="consent_chk" onchange="onMetaChange()">
+    <span>
+      <b>匿名学术评测知情同意书 / Anonymous Informed Consent（必选）</b>：
+      本人知悉本次评测仅用于学术研究中的生成视频质量主观对比，全程自愿参与（预计 15–20 分钟，可随时中止退出）。
+      本问卷仅记录本人自选的匿名代号与 A/Tie/B 选择，<b>不收集任何个人身份敏感信息（PII）</b>，汇总统计结果将用于学术论文发表。
+    </span>
+  </label>
+</div>
+
+<div class="sticky-bar">
+  <div class="bar-group">
+    <label for="rater_id"><b>评测员代号 / Rater ID：</b></label>
+    <input id="rater_id" type="text" placeholder="如 rater_01 或拼音缩写" oninput="onMetaChange()" />
+    <span id="progress" class="progress-pill">已完成 0 / 48 组</span>
+  </div>
+  <div class="bar-group" id="action_buttons">
+    <button class="secondary" onclick="jumpToNextIncomplete()">定位未填题</button>
+    <button id="btn_online_submit" class="success" style="display:none" onclick="submitOnline()">🚀 一键提交选票 / Submit Online</button>
+    <button id="btn_export" class="success" onclick="exportBallot()">📥 导出选票文件 / Download JSON</button>
+    <button id="btn_copy" onclick="copyBallotJson()">📋 一键复制结果（微信/手机推荐）</button>
+    <button class="danger" onclick="resetBallot()">清空重填</button>
+  </div>
+</div>
+
+<div id="container"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = 'video_eval_2026_ballot_v1';
+let HAS_BACKEND = false;
+const PAIRS = [{"pair_id": "pair_001", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_002", "instruction_en": "Monster stands completely IDLE while Hunter approaches", "instruction_zh": "角色互换：巨龙保持原地静止待机（IDLE），猎人主动靠近"}, {"pair_id": "pair_003", "instruction_en": "Hunter actively retreats far away (>6m) from Monster", "instruction_zh": "猎人主动向远处撤退拉开距离（>6米）"}, {"pair_id": "pair_004", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}, {"pair_id": "pair_005", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_006", "instruction_en": "Close-quarters interactive Hunter vs Monster combat", "instruction_zh": "猎人与巨龙近身交互攻防对战"}, {"pair_id": "pair_007", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}, {"pair_id": "pair_008", "instruction_en": "Monster stands completely IDLE while Hunter approaches", "instruction_zh": "角色互换：巨龙保持原地静止待机（IDLE），猎人主动靠近"}, {"pair_id": "pair_009", "instruction_en": "Hunter actively retreats far away (>6m) from Monster", "instruction_zh": "猎人主动向远处撤退拉开距离（>6米）"}, {"pair_id": "pair_010", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}, {"pair_id": "pair_011", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_012", "instruction_en": "Close-quarters interactive Hunter vs Monster combat", "instruction_zh": "猎人与巨龙近身交互攻防对战"}, {"pair_id": "pair_013", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}, {"pair_id": "pair_014", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_015", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_016", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}, {"pair_id": "pair_017", "instruction_en": "Hunter actively retreats with natural running/stepping (no rigid sliding)", "instruction_zh": "猎人主动撤退跑动（考察真实迈步、无僵硬滑步）"}, {"pair_id": "pair_018", "instruction_en": "Hunter actively retreats with natural running/stepping (no rigid sliding)", "instruction_zh": "猎人主动撤退跑动（考察真实迈步、无僵硬滑步）"}, {"pair_id": "pair_019", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_020", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_021", "instruction_en": "Hunter actively retreats with natural running/stepping (no rigid sliding)", "instruction_zh": "猎人主动撤退跑动（考察真实迈步、无僵硬滑步）"}, {"pair_id": "pair_022", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}, {"pair_id": "pair_023", "instruction_en": "Hunter actively retreats far away (>6m) from Monster", "instruction_zh": "猎人主动向远处撤退拉开距离（>6米）"}, {"pair_id": "pair_024", "instruction_en": "Hunter actively retreats with natural running/stepping (no rigid sliding)", "instruction_zh": "猎人主动撤退跑动（考察真实迈步、无僵硬滑步）"}, {"pair_id": "pair_025", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}, {"pair_id": "pair_026", "instruction_en": "Hunter actively retreats far away (>6m) from Monster", "instruction_zh": "猎人主动向远处撤退拉开距离（>6米）"}, {"pair_id": "pair_027", "instruction_en": "Hunter actively retreats far away (>6m) from Monster", "instruction_zh": "猎人主动向远处撤退拉开距离（>6米）"}, {"pair_id": "pair_028", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_029", "instruction_en": "Monster stands completely IDLE while Hunter approaches", "instruction_zh": "角色互换：巨龙保持原地静止待机（IDLE），猎人主动靠近"}, {"pair_id": "pair_030", "instruction_en": "Close-quarters interactive Hunter vs Monster combat", "instruction_zh": "猎人与巨龙近身交互攻防对战"}, {"pair_id": "pair_031", "instruction_en": "Monster stands completely IDLE while Hunter approaches", "instruction_zh": "角色互换：巨龙保持原地静止待机（IDLE），猎人主动靠近"}, {"pair_id": "pair_032", "instruction_en": "Close-quarters interactive Hunter vs Monster combat", "instruction_zh": "猎人与巨龙近身交互攻防对战"}, {"pair_id": "pair_033", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_034", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}, {"pair_id": "pair_035", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_036", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_037", "instruction_en": "Monster stands completely IDLE while Hunter approaches", "instruction_zh": "角色互换：巨龙保持原地静止待机（IDLE），猎人主动靠近"}, {"pair_id": "pair_038", "instruction_en": "Monster stands completely IDLE while Hunter approaches", "instruction_zh": "角色互换：巨龙保持原地静止待机（IDLE），猎人主动靠近"}, {"pair_id": "pair_039", "instruction_en": "Close-quarters interactive Hunter vs Monster combat", "instruction_zh": "猎人与巨龙近身交互攻防对战"}, {"pair_id": "pair_040", "instruction_en": "Hunter actively retreats with natural running/stepping (no rigid sliding)", "instruction_zh": "猎人主动撤退跑动（考察真实迈步、无僵硬滑步）"}, {"pair_id": "pair_041", "instruction_en": "Hunter executes ATTACK and auto-aims toward Monster", "instruction_zh": "猎人发起攻击（ATTACK）并自动转向瞄准巨龙"}, {"pair_id": "pair_042", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}, {"pair_id": "pair_043", "instruction_en": "Close-quarters interactive Hunter vs Monster combat", "instruction_zh": "猎人与巨龙近身交互攻防对战"}, {"pair_id": "pair_044", "instruction_en": "Hunter actively retreats far away (>6m) from Monster", "instruction_zh": "猎人主动向远处撤退拉开距离（>6米）"}, {"pair_id": "pair_045", "instruction_en": "Hunter actively retreats with natural running/stepping (no rigid sliding)", "instruction_zh": "猎人主动撤退跑动（考察真实迈步、无僵硬滑步）"}, {"pair_id": "pair_046", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}, {"pair_id": "pair_047", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}, {"pair_id": "pair_048", "instruction_en": "Hunter commanded IDLE (stand still) while Monster acts autonomously", "instruction_zh": "猎人受令原地待机静止（IDLE），巨龙自主行动"}];
+const CRITERIA = [
+  {
+    key: 'obedience',
+    zh: '1. 指令服从与角色隔离',
+    en: 'Instruction Obedience & Role Isolation',
+    hint: '受控方是否听从指令，待机方是否稳稳静止不被牵连移动'
+  },
+  {
+    key: 'plausibility',
+    zh: '2. 双角色交互合理性',
+    en: 'Interactive Plausibility',
+    hint: '双方朝向、追击/闪避与近身攻防配合是否自然合理'
+  },
+  {
+    key: 'natural_stepping',
+    zh: '3. 步伐自然度（无滑步/雕像平移）',
+    en: 'Natural Stepping (No Ice-Skating)',
+    hint: '位移时是否有真实迈步动作，避免僵硬平移或地面打滑'
+  }
+];
+const OPTIONS = [
+  { val: 'A', label: 'A 更优 (Left)' },
+  { val: 'Tie', label: '平局 (Tie)' },
+  { val: 'B', label: 'B 更优 (Right)' }
+];
+
+function genToken8() {
+  const arr = new Uint8Array(4);
+  if (window.crypto && window.crypto.getRandomValues) {
+    window.crypto.getRandomValues(arr);
+  } else {
+    for (let i = 0; i < 4; i++) arr[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+let state = { rater_id: '', consent_confirmed: false, client_token: '', votes: {} };
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        state.rater_id = typeof parsed.rater_id === 'string' ? parsed.rater_id : '';
+        state.consent_confirmed = Boolean(parsed.consent_confirmed);
+        state.client_token = typeof parsed.client_token === 'string' && /^[0-9a-f]{8}$/i.test(parsed.client_token) ? parsed.client_token : '';
+        state.votes = (parsed.votes && typeof parsed.votes === 'object') ? parsed.votes : {};
+      }
+    }
+  } catch (e) {}
+  if (!state.client_token) {
+    state.client_token = genToken8();
+    saveState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function showBanner(html) {
+  const banner = document.getElementById('success_banner');
+  banner.innerHTML = html;
+  banner.classList.add('show');
+  banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function isPairComplete(pid) {
+  const v = state.votes[pid];
+  return Boolean(v && CRITERIA.every(c => v[c.key] === 'A' || v[c.key] === 'B' || v[c.key] === 'Tie'));
+}
+
+function updateProgress() {
+  const done = PAIRS.filter(p => isPairComplete(p.pair_id)).length;
+  document.getElementById('progress').textContent = `已完成 ${done} / ${PAIRS.length} 组`;
+  return done;
+}
+
+function refreshCardUI(pid) {
+  const card = document.getElementById(`card_${pid}`);
+  if (!card) return;
+  const complete = isPairComplete(pid);
+  card.classList.toggle('done', complete);
+  const badge = card.querySelector('.badge');
+  if (badge) badge.textContent = complete ? '✓ 已完成 / Done' : '未完成 / Pending';
+  const pv = state.votes[pid] || {};
+  CRITERIA.forEach(c => {
+    OPTIONS.forEach(o => {
+      const lbl = document.getElementById(`lbl_${pid}_${c.key}_${o.val}`);
+      if (lbl) lbl.classList.toggle('selected', pv[c.key] === o.val);
+    });
+  });
+}
+
+function record(pid, key, val) {
+  if (!state.votes[pid]) state.votes[pid] = {};
+  state.votes[pid][key] = val;
+  saveState();
+  refreshCardUI(pid);
+  updateProgress();
+}
+
+function onMetaChange() {
+  state.rater_id = document.getElementById('rater_id').value;
+  state.consent_confirmed = document.getElementById('consent_chk').checked;
+  saveState();
+}
+
+function jumpToNextIncomplete() {
+  const first = PAIRS.find(p => !isPairComplete(p.pair_id));
+  if (!first) {
+    showToast(HAS_BACKEND ? '全部 48 组均已完成！请点击「🚀 一键提交选票」。' : '全部 48 组均已完成！请点击「📥 导出选票文件」或「📋 一键复制结果」发回。');
+    return;
+  }
+  const el = document.getElementById(`card_${first.pair_id}`);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('highlight');
+    setTimeout(() => el.classList.remove('highlight'), 2200);
+  }
+}
+
+function buildPayload() {
+  const rid = document.getElementById('rater_id').value.trim();
+  const consent = document.getElementById('consent_chk').checked;
+  if (!consent) {
+    alert('请先勾选顶部的「匿名学术评测知情同意书 / Anonymous Informed Consent」复选框。');
+    document.getElementById('consent_chk').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return null;
+  }
+  if (!rid) {
+    alert('请先填写一个匿名评测员代号 / Please enter an anonymous Rater ID first (例如 rater_01)。');
+    document.getElementById('rater_id').focus();
+    return null;
+  }
+  const done = updateProgress();
+  if (done < PAIRS.length) {
+    jumpToNextIncomplete();
+    const ok = confirm(`当前已完成 ${done} / ${PAIRS.length} 组（已为您自动定位到第一道未填题）。\n建议填完 48 组后再提交。仍要提交当前未完成选票吗？`);
+    if (!ok) return null;
+  }
+  return {
+    rater_id: rid,
+    client_token: state.client_token,
+    consent_confirmed: true,
+    submitted_at: new Date().toISOString(),
+    n_completed: done,
+    votes: state.votes
+  };
+}
+
+async function probeBackend() {
+  if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+  try {
+    const resp = await fetch('api/health', { cache: 'no-store' });
+    if (resp.ok) {
+      const d = await resp.json().catch(() => null);
+      if (d && d.ok === true) {
+        HAS_BACKEND = true;
+        document.getElementById('btn_online_submit').style.display = 'inline-block';
+        const btnExp = document.getElementById('btn_export');
+        btnExp.className = 'secondary';
+        btnExp.textContent = '导出 JSON 备份';
+        document.getElementById('btn_copy').className = 'secondary';
+      }
+    }
+  } catch (e) {}
+}
+
+async function submitOnline() {
+  const payload = buildPayload();
+  if (!payload) return;
+  const btn = document.getElementById('btn_online_submit');
+  btn.disabled = true;
+  const origText = btn.textContent;
+  btn.textContent = '⏳ 正在提交...';
+  try {
+    const resp = await fetch('api/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.error || `HTTP ${resp.status}`);
+    }
+    showBanner(`✅ <b>提交成功！</b>选票已自动保存到服务器（收据号：<code>${data.receipt_id}</code>，已完成 <b>${data.n_completed} / 48</b> 组），<b>无需再下载或发送文件，直接关闭页面即可！</b>`);
+    showToast(`✅ 提交成功！收据号：${data.receipt_id}`);
+  } catch (err) {
+    const fallback = confirm(`在线提交失败（${err.message}）。\n您的打分已安全保存在本地！点击「确定」立即复制结果粘贴发回。`);
+    if (fallback) copyBallotJson();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
+}
+
+function exportBallot() {
+  const payload = buildPayload();
+  if (!payload) return;
+  const safeId = payload.rater_id.replace(/[^a-zA-Z0-9_\-\u4e00-\u9fa5]/g, '_');
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ballot_${safeId}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  showBanner(`✅ <b>已导出选票文件 <code>ballot_${safeId}.json</code>（已完成 ${payload.n_completed} / 48 组）！</b>请将这个几 KB 的小文件直接发回给组织者即可。若手机浏览器拦截下载，请点旁边的「📋 一键复制结果」直接粘贴发送。`);
+  showToast(`已导出 ballot_${safeId}.json`);
+}
+
+function fallbackCopyText(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function copyBallotJson() {
+  const payload = buildPayload();
+  if (!payload) return;
+  const text = JSON.stringify(payload);
+  let copied = false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch (e) {}
+  }
+  if (!copied) {
+    copied = fallbackCopyText(text);
+  }
+  if (copied) {
+    showBanner(`✅ <b>已复制选票结果到剪贴板（已完成 ${payload.n_completed} / 48 组）！</b>请直接回到微信 / 飞书聊天框<b>粘贴发送</b>即可，非常感谢！`);
+    showToast('✅ 已复制到剪贴板！请直接粘贴发回');
+  } else {
+    prompt('浏览器限制自动剪贴板，请长按全选复制以下整段文本发回：', text);
+  }
+}
+
+function resetBallot() {
+  if (!confirm('确定要清空当前浏览器中保存的所有打分记录吗？此操作不可撤销。')) return;
+  state = { rater_id: '', consent_confirmed: false, client_token: genToken8(), votes: {} };
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+function setupVideoObserver() {
+  const videos = document.querySelectorAll('video[data-src]');
+  if (!('IntersectionObserver' in window)) {
+    videos.forEach(v => {
+      v.preload = 'metadata';
+      v.src = v.dataset.src;
+    });
+    return;
+  }
+  const loadObs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      const v = entry.target;
+      if (entry.isIntersecting && !v.getAttribute('src')) {
+        v.preload = 'metadata';
+        v.src = v.dataset.src;
+      }
+    });
+  }, { rootMargin: '800px 0px' });
+  const pauseObs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      const v = entry.target;
+      if (!entry.isIntersecting && !v.paused) {
+        v.pause();
+      }
+    });
+  }, { threshold: 0.01 });
+  videos.forEach(v => {
+    loadObs.observe(v);
+    pauseObs.observe(v);
+  });
+}
+
+function renderAll() {
+  loadState();
+  document.getElementById('rater_id').value = state.rater_id;
+  document.getElementById('consent_chk').checked = state.consent_confirmed;
+  const cont = document.getElementById('container');
+  cont.innerHTML = '';
+  PAIRS.forEach((p, idx) => {
+    const pv = state.votes[p.pair_id] || {};
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.id = `card_${p.pair_id}`;
+    div.innerHTML = `
+      <div class="pair-header">
+        <div>
+          <div class="pair-title">第 ${idx + 1} / ${PAIRS.length} 组（${p.pair_id}）— ${p.instruction_zh}</div>
+          <div class="pair-sub">Command: ${p.instruction_en}</div>
+        </div>
+        <span class="badge">未完成 / Pending</span>
+      </div>
+      <div class="video-err" id="err_${p.pair_id}">⚠️ 视频加载失败：请检查网络连接或刷新页面重试（离线模式请先完整解压压缩包）。</div>
+      <video controls loop muted playsinline preload="none" data-src="pairs/${p.pair_id}.mp4" onerror="document.getElementById('err_${p.pair_id}').style.display='block'"></video>
+      ${CRITERIA.map(c => `
+        <div class="qrow">
+          <div class="qlabel">
+            <b>${c.zh}</b> / ${c.en}
+            <small>${c.hint}</small>
+          </div>
+          <div class="opts">
+            ${OPTIONS.map(o => `
+              <label class="opt-btn ${pv[c.key] === o.val ? 'selected' : ''}" id="lbl_${p.pair_id}_${c.key}_${o.val}">
+                <input type="radio" name="${p.pair_id}_${c.key}" value="${o.val}" ${pv[c.key] === o.val ? 'checked' : ''} onchange="record('${p.pair_id}','${c.key}','${o.val}')">
+                ${o.label}
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `).join('')}
+    `;
+    cont.appendChild(div);
+    refreshCardUI(p.pair_id);
+  });
+  updateProgress();
+  setupVideoObserver();
+  probeBackend();
+}
+
+renderAll();
+</script>
+</body>
+</html>
